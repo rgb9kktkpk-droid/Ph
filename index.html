@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صيدلية جرين جاردن | Green Garden Pharmacy</title>
+  <style>
+    :root {
+      --bg: #0f241c;
+      --card: #163328;
+      --accent: #2ecc71;
+      --gold: #d4af37;
+      --text: #f3f7f5;
+      --muted: #b8c9c1;
+      --border: rgba(212, 175, 55, 0.35);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: linear-gradient(160deg, #0b1a14 0%, var(--bg) 55%, #122d22 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 820px; margin: 0 auto; }
+    .header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .header h1 { margin: 0 0 6px; color: var(--gold); font-size: 1.7rem; }
+    .header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--gold); color: #111; border-color: var(--gold); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: none;
+    }
+    .card.active { display: block; }
+    label { display: block; margin: 12px 0 6px; color: var(--gold); font-weight: 600; font-size: 0.92rem; }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.28);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #1ea85a, var(--accent));
+      color: #06150c;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .order-item {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .order-item img { max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 8px; display: block; }
+    .msg { margin-top: 12px; color: #8ef5b8; font-weight: 600; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>صيدلية جرين جاردن</h1>
+      <p>طلب الأدوية والروشتات أونلاين — Green Garden Pharmacy</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('order', this)">إرسال طلب جديد</button>
+      <button class="tab-btn" onclick="switchTab('admin', this)">لوحة الصيدلي</button>
+    </div>
+
+    <section id="order" class="card active">
+      <form id="orderForm">
+        <label>الاسم بالكامل</label>
+        <input type="text" id="customerName" required placeholder="مثال: كريم أحمد" />
+
+        <label>رقم الهاتف / واتساب</label>
+        <input type="tel" id="customerPhone" required placeholder="01xxxxxxxxx" />
+
+        <label>العنوان</label>
+        <input type="text" id="customerAddress" required placeholder="الحي، الشارع، رقم العمارة" />
+
+        <label>أسماء الأدوية المطلوبة</label>
+        <textarea id="medications" rows="3" required placeholder="اكتب أسماء الأدوية أو التركيزات..."></textarea>
+
+        <label>صورة الروشتة (اختياري)</label>
+        <input type="file" id="prescriptionFile" accept="image/*" />
+
+        <button type="submit" class="btn">إرسال الطلب</button>
+        <div id="orderMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <section id="admin" class="card">
+      <div id="loginBox">
+        <label>كلمة مرور الصيدلي</label>
+        <input type="password" id="adminPass" placeholder="أدخل كلمة المرور" />
+        <button class="btn" onclick="loginAdmin()">دخول</button>
+        <div id="loginMsg" class="msg" style="color:#ff9b9b;"></div>
+      </div>
+
+      <div id="dashboard" class="hidden">
+        <h3 style="margin-top:0; color:var(--gold);">الطلبات المستلمة</h3>
+        <div id="ordersList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "gg_pharmacy_orders_v1";
+    const ADMIN_PASS = "GreenGarden2026";
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".card").forEach(c => c.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("prescriptionFile");
+      let prescriptionData = "";
+      if (fileInput.files && fileInput.files[0]) {
+        prescriptionData = await readFileAsDataURL(fileInput.files[0]);
+      }
+
+      const order = {
+        id: Date.now(),
+        name: document.getElementById("customerName").value.trim(),
+        phone: document.getElementById("customerPhone").value.trim(),
+        address: document.getElementById("customerAddress").value.trim(),
+        medications: document.getElementById("medications").value.trim(),
+        prescriptionData,
+        createdAt: new Date().toLocaleString("ar-EG")
+      };
+
+      const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      orders.unshift(order);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+
+      e.target.reset();
+      document.getElementById("orderMsg").textContent = "تم استلام طلبك بنجاح! هيتواصل معاك الصيدلي قريبًا.";
+      renderOrders();
+    });
+
+    function loginAdmin() {
+      const pass = document.getElementById("adminPass").value;
+      if (pass === ADMIN_PASS) {
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        renderOrders();
+      } else {
+        document.getElementById("loginMsg").textContent = "كلمة المرور غير صحيحة.";
+      }
+    }
+
+    function renderOrders() {
+      const list = document.getElementById("ordersList");
+      const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (!orders.length) {
+        list.innerHTML = "<p style='color:var(--muted);'>لا توجد طلبات حتى الآن.</p>";
+        return;
+      }
+      list.innerHTML = orders.map(o => `
+        <div class="order-item">
+          <div><strong>${o.name}</strong> — ${o.phone}</div>
+          <div style="color:var(--muted); font-size:0.85rem;">${o.createdAt} | ${o.address}</div>
+          <div style="margin-top:8px;">${o.medications.replace(/\n/g, "<br>")}</div>
+          ${o.prescriptionData ? `<img src="${o.prescriptionData}" alt="روشتة" />` : ""}
+        </div>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
